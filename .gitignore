@@ -1,0 +1,5 @@
+node_modules/
+.env
+logs/
+*.tmp
+TaskFlow_Backend_Gelistirme_Rehberi_v3.md

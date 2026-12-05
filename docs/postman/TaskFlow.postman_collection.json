@@ -1,0 +1,253 @@
+{
+  "info": {
+    "name": "TaskFlow API",
+    "description": "TaskFlow Backend REST API Postman Koleksiyonu (Happy Path ve Error Cases)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Happy Path",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Create Task (Default Priority: medium)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Default priority is medium', () => pm.expect(json.data.priority).to.eql('medium'));",
+                  "if (json?.data?.id) { pm.collectionVariables.set('taskId', json.data.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Logger middleware geliştirilmesi\",\n  \"description\": \"Tüm HTTP isteklerinin method, url, status ve süresini loglar.\",\n  \"assignee\": \"Musa\",\n  \"project\": \"TaskFlow API\"\n}"
+            },
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "Update Task Priority (PATCH -> high)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Priority updated to high and status stays pending', () => {",
+                  "  pm.expect(json.data.priority).to.eql('high');",
+                  "  pm.expect(json.data.status).to.eql('pending');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"high\"\n}"
+            },
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        },
+        {
+          "name": "List Tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "Filter, Search, Sort & Paginate Tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks?status=pending&priority=high&search=logger&sort=-createdAt&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Get Task By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        },
+        {
+          "name": "Update Task Status (PATCH -> completed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Status is completed and priority stays unchanged', () => {",
+                  "  pm.expect(json.data.status).to.eql('completed');",
+                  "  pm.expect(json.data.priority).to.eql('high');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            },
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        },
+        {
+          "name": "Reports Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports/summary"
+          }
+        },
+        {
+          "name": "Delete Task",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Error Cases",
+      "item": [
+        {
+          "name": "POST Empty Title (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"   \"\n}" },
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "POST Invalid Status (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Geçersiz durum\",\n  \"status\": \"done\"\n}" },
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "POST Invalid Priority (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Geçersiz öncelik\",\n  \"priority\": \"normal\"\n}" },
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "POST Unknown Field (400 UNKNOWN_FIELDS)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Deneme\",\n  \"id\": \"manuel-id\"\n}" },
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "POST Invalid JSON (400 INVALID_JSON)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"title\": " },
+            "url": "{{baseUrl}}/api/tasks"
+          }
+        },
+        {
+          "name": "GET Invalid Query (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks?limit=1000&sort=foo"
+          }
+        },
+        {
+          "name": "GET Missing Task (404 TASK_NOT_FOUND)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks/olmayan-id"
+          }
+        },
+        {
+          "name": "PATCH Empty Body (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        },
+        {
+          "name": "PATCH Unknown Field id (400 UNKNOWN_FIELDS)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"id\": \"hack\"\n}" },
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        },
+        {
+          "name": "PATCH Missing Task (404 TASK_NOT_FOUND)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" },
+            "url": "{{baseUrl}}/api/tasks/olmayan-id"
+          }
+        },
+        {
+          "name": "DELETE Missing Task (404 TASK_NOT_FOUND)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/tasks/olmayan-id"
+          }
+        },
+        {
+          "name": "Unknown Route (404 ROUTE_NOT_FOUND)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/olmayan-route"
+          }
+        }
+      ]
+    }
+  ]
+}
